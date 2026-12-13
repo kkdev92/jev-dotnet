@@ -16,6 +16,21 @@ Dates are UTC, taken from when the packages went to nuget.org.
 
 ## [Unreleased]
 
+## [0.3.1-alpha] - 2026-12-13
+
+Generated from the same TypeSafe contract as 0.3.0-alpha, OpenAPI `3.1.0`,
+`info.version` `0.2.0` (document SHA-256 `3ca93b6e…75fbcf4`, contract SHA-256 `8b0cfc1c…79f4cddd`).
+The public API is unchanged.
+
+### Changed
+
+- `Kkdev92.Jev.Extensions.AI` and `Kkdev92.Jev.Extensions.AI.Evaluation` now require
+  `Microsoft.Extensions.AI` 11.1.0 or later (previously 11.0.1). The evaluation package
+  also requires `Microsoft.Extensions.AI.Evaluation` 11.1.0 or later (previously 11.0.1).
+- `Kkdev92.Jev.DependencyInjection` raises the minimum versions of
+  `Microsoft.Extensions.Configuration.Abstractions`, `Microsoft.Extensions.Http` and
+  `Microsoft.Extensions.Options` from 10.0.15 to 10.0.16.
+
 ## [0.3.0-alpha] - 2026-11-24
 
 Generated from the same snapshot of TypeSafe's contract as 0.2.1-alpha: OpenAPI document `3.1.0`,
@@ -232,7 +247,8 @@ retrieved 2026-09-22 (document SHA-256 `a191f8a7…c0360d5`, contract SHA-256
   endpoint has been checked only without a key: the `401` and `403` bodies, the response headers
   and HTTP/2. What only a keyed call can settle is listed under Known Limitations in the README.
 
-[Unreleased]: https://github.com/kkdev92/jev-dotnet/compare/v0.3.0-alpha...HEAD
+[Unreleased]: https://github.com/kkdev92/jev-dotnet/compare/v0.3.1-alpha...HEAD
+[0.3.1-alpha]: https://github.com/kkdev92/jev-dotnet/compare/v0.3.0-alpha...v0.3.1-alpha
 [0.3.0-alpha]: https://github.com/kkdev92/jev-dotnet/compare/v0.2.1-alpha...v0.3.0-alpha
 [0.2.1-alpha]: https://github.com/kkdev92/jev-dotnet/compare/v0.2.0-alpha...v0.2.1-alpha
 [0.2.0-alpha]: https://github.com/kkdev92/jev-dotnet/compare/v0.1.2-alpha...v0.2.0-alpha
