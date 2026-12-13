@@ -32,7 +32,7 @@
 
   <!-- Code generator (repository-internal tool, not shipped) -->
   <ItemGroup>
-    <PackageVersion Include="System.CommandLine" Version="3.0.0" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.1" />
   </ItemGroup>
 
   <!--
