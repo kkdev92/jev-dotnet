@@ -18,7 +18,8 @@ namespace Kkdev92.Jev.Responses;
 /// From those, only codes are taken — the error type and each validation entry's type and location —
 /// and only when they have the shape of a code. <c>message</c>, <c>msg</c>, <c>input</c> and
 /// <c>ctx</c> are not read: they are human text or echoes of the request. A body that fits neither
-/// shape, is not JSON, or was truncated at the limit yields nothing, and the status still stands.
+/// shape, is not JSON, holds a string that does not decode, or was truncated at the limit yields
+/// nothing, and the status still stands.
 /// </para>
 /// </remarks>
 internal static class ErrorBody
@@ -53,6 +54,11 @@ internal static class ErrorBody
         catch (JsonException)
         {
             // Truncated at the limit, HTML from a proxy, or empty: the status is the answer.
+            return (null, []);
+        }
+        catch (InvalidOperationException)
+        {
+            // A string that does not decode: an escaped lone surrogate, for one.
             return (null, []);
         }
     }

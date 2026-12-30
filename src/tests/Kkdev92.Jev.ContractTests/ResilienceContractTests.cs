@@ -37,6 +37,21 @@ public sealed class ResilienceContractTests
     }
 
     [Fact]
+    public async Task ARetryDoesNotDependOnWhatTheErrorBodySays()
+    {
+        var (plan, _, _) = Plan();
+
+        // An escaped lone surrogate: valid JSON, and not a string.
+        var body = "{\"detail\":{\"error_type\":\"" + (char)92 + "ud800\"}}";
+        var handler = FakeHttpMessageHandler.Sequence(() => FakeResponses.Json(body, HttpStatusCode.TooManyRequests), () => FakeResponses.Json(Answer()));
+
+        var result = await Create(handler, o => o.AdditionalRetries = 1)
+            .EvaluateAsync("text", plan, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, result.Metadata.Attempts);
+    }
+
+    [Fact]
     public async Task RetriesStopAtTheConfiguredCount()
     {
         var (plan, _, _) = Plan();

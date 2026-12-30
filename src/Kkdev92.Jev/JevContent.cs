@@ -97,9 +97,9 @@ public readonly struct JevContent : IEquatable<JevContent>
     /// <summary>Parses one JSON value from UTF-8 and keeps a compact, independent copy.</summary>
     /// <param name="utf8Json">A single JSON value: a string, an object, an array or <c>null</c>.</param>
     /// <exception cref="ArgumentException">
-    /// The input is not valid UTF-8, is not exactly one JSON value, repeats a property name, nests
-    /// deeper than <see cref="MaxDepth"/>, or is a number or a boolean. The message never quotes the
-    /// input.
+    /// The input is not valid UTF-8, is not exactly one JSON value, repeats a property name, holds a
+    /// lone surrogate, nests deeper than <see cref="MaxDepth"/>, or is a number or a boolean. The
+    /// message never quotes the input.
     /// </exception>
     public static JevContent FromJson(ReadOnlySpan<byte> utf8Json)
     {
@@ -122,6 +122,11 @@ public readonly struct JevContent : IEquatable<JevContent>
             throw new ArgumentException(
                 $"The input is not a single valid JSON value, repeats a property name, or nests deeper than {MaxDepth.ToString(CultureInfo.InvariantCulture)} levels.",
                 nameof(utf8Json));
+        }
+        catch (InvalidOperationException)
+        {
+            // Looking for a repeated name decodes the names, and an escaped lone surrogate does not decode.
+            throw new ArgumentException("The JSON contains a property name with a lone surrogate.", nameof(utf8Json));
         }
 
         return FromValidatedElement(element, nameof(utf8Json));
@@ -185,9 +190,18 @@ public readonly struct JevContent : IEquatable<JevContent>
         // duplicate properties allowed, or nest deeper than the limit.
         var buffer = new ArrayBufferWriter<byte>();
 
-        using (var writer = new Utf8JsonWriter(buffer, WireEncoding.WriterOptions))
+        try
         {
+            using var writer = new Utf8JsonWriter(buffer, WireEncoding.WriterOptions);
             element.WriteTo(writer);
+        }
+        catch (InvalidOperationException ex) when (ex is not ObjectDisposedException)
+        {
+            // Raised for a string that unescapes to a lone surrogate, and for nesting past the
+            // writer's own limit, which is a little higher than MaxDepth.
+            throw new ArgumentException(
+                $"The element contains a string with a lone surrogate, or nests deeper than {MaxDepth.ToString(CultureInfo.InvariantCulture)} levels.",
+                nameof(element));
         }
 
         return FromJson(buffer.WrittenSpan);
@@ -313,14 +327,14 @@ public readonly struct JevContent : IEquatable<JevContent>
         switch (element.ValueKind)
         {
             case JsonValueKind.String:
+                try
                 {
-                    var text = element.GetString()!;
-
-                    // An escaped lone surrogate ("\ud800") survives parsing and would be replaced on the
-                    // way out.
-                    return TextRules.IsWellFormed(text)
-                        ? new JevContent(JevContentKind.Text, text)
-                        : throw new ArgumentException("The JSON string contains a lone surrogate.", paramName);
+                    return new JevContent(JevContentKind.Text, element.GetString());
+                }
+                catch (InvalidOperationException)
+                {
+                    // An escaped lone surrogate survives parsing, and fails when the string is decoded.
+                    throw new ArgumentException("The JSON string contains a lone surrogate.", paramName);
                 }
 
             case JsonValueKind.Null:

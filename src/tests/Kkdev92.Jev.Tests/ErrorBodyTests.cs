@@ -56,6 +56,25 @@ public sealed class ErrorBodyTests
         Assert.Empty(errors);
     }
 
+    /// <summary>
+    /// An escaped lone surrogate is well-formed JSON until the string is decoded, and only then
+    /// fails. <c>@</c> stands for one here.
+    /// </summary>
+    [Theory]
+    [InlineData("""{"detail":{"error_type":"@"}}""")]
+    [InlineData("""{"detail":{"error_type":"overloaded_error","@@@@@@@@@@":1}}""")]
+    [InlineData("""{"detail":[{"loc":["body"],"type":"@"}]}""")]
+    [InlineData("""{"detail":[{"loc":["body","@"],"type":"missing"}]}""")]
+    [InlineData("""{"detail":[{"loc":["body"],"type":"missing","@@":1}]}""")]
+    [InlineData("""{"detail":{"error_type":"overloaded_error"},"@@@":1}""")]
+    public void AStringThatDoesNotDecodeYieldsNothingAndDoesNotThrow(string body)
+    {
+        var (errorType, errors) = Parse(body.Replace("@", (char)92 + "ud800", StringComparison.Ordinal));
+
+        Assert.Null(errorType);
+        Assert.Empty(errors);
+    }
+
     [Fact]
     public void InvalidUtf8YieldsNothing()
     {

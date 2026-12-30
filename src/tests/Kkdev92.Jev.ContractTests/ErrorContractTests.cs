@@ -113,6 +113,18 @@ public sealed class ErrorContractTests
     }
 
     [Fact]
+    public async Task AnErrorBodyWithAStringThatDoesNotDecodeStillReportsItsStatus()
+    {
+        // An escaped lone surrogate: valid JSON, and not a string.
+        var body = "{\"detail\":{\"error_type\":\"" + (char)92 + "ud800\"}}";
+        var exception = await Fails<JevHttpException>(new FakeHttpMessageHandler((_, _) => Task.FromResult(FakeResponses.Json(body, HttpStatusCode.InternalServerError))));
+
+        Assert.Equal(500, exception.StatusCode);
+        Assert.Null(exception.ErrorType);
+        Assert.Equal(FakeResponses.RequestId, exception.RequestId);
+    }
+
+    [Fact]
     public async Task AnUnknownStatusIsKept()
     {
         var handler = new FakeHttpMessageHandler((_, _) => Task.FromResult(FakeResponses.Json("{}", (HttpStatusCode)599)));

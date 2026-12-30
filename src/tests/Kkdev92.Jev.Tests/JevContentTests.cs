@@ -83,6 +83,52 @@ public sealed class JevContentTests
         Assert.Throws<ArgumentException>(() => JevContent.FromJson(json));
     }
 
+    /// <summary>
+    /// An escaped lone surrogate is well-formed JSON and not a string anything can hold: it is
+    /// refused wherever it is, by every way in. <c>@</c> stands for one here.
+    /// </summary>
+    [Theory]
+    [InlineData("\"@\"")]
+    [InlineData("\"hunter2 @\"")]
+    [InlineData("""{"a":"@"}""")]
+    [InlineData("""{"@":1}""")]
+    [InlineData("""{"hunter2":1,"@":2}""")]
+    [InlineData("""[{"a":{"@":"hunter2"}}]""")]
+    [InlineData("""["hunter2","@"]""")]
+    public void AnEscapedLoneSurrogateIsRefused(string json)
+    {
+        foreach (var half in (string[])["ud800", "udc00"])
+        {
+            var escaped = json.Replace("@", (char)92 + half, StringComparison.Ordinal);
+            var element = JsonElement.Parse(escaped);
+
+            ArgumentException[] refusals =
+            [
+                Assert.Throws<ArgumentException>(() => JevContent.FromJson(escaped)),
+                Assert.Throws<ArgumentException>(() => JevContent.FromJson(Encoding.UTF8.GetBytes(escaped))),
+                Assert.Throws<ArgumentException>(() => JevContent.FromJsonElement(element)),
+            ];
+
+            Assert.All(refusals, refusal =>
+            {
+                Assert.Contains("surrogate", refusal.Message, StringComparison.Ordinal);
+                Assert.DoesNotContain("hunter2", refusal.ToString(), StringComparison.Ordinal);
+                Assert.Null(refusal.InnerException);
+            });
+        }
+    }
+
+    [Fact]
+    public void AnEscapedSurrogatePairIsKept()
+    {
+        var pair = (char)92 + "ud83d" + (char)92 + "ude00";
+        var content = JevContent.FromJson("\"" + pair + "\"");
+
+        Assert.True(content.TryGetText(out var text));
+        Assert.Equal(char.ConvertFromUtf32(0x1F600), text);
+        Assert.Equal(JevContentKind.Object, JevContent.FromJson("{\"" + pair + "\":\"" + pair + "\"}").Kind);
+    }
+
     [Fact]
     public void DepthIsBounded()
     {
@@ -91,6 +137,30 @@ public sealed class JevContentTests
 
         Assert.Equal(JevContentKind.Array, JevContent.FromJson(atLimit).Kind);
         Assert.Throws<ArgumentException>(() => JevContent.FromJson(overLimit));
+    }
+
+    /// <summary>An element can be deeper than the 64 levels the SDK's own writers go to.</summary>
+    [Theory]
+    [InlineData(JevContent.MaxDepth + 1)]
+    [InlineData(64)]
+    [InlineData(65)]
+    [InlineData(200)]
+    public void AnElementThatNestsTooDeepIsRefused(int depth)
+    {
+        var element = JsonElement.Parse(new string('[', depth) + new string(']', depth), new JsonDocumentOptions { MaxDepth = depth });
+
+        Assert.Throws<ArgumentException>(() => JevContent.FromJsonElement(element));
+    }
+
+    /// <summary>Using an element after its document is gone is a mistake of another kind, and says so.</summary>
+    [Fact]
+    public void AnElementOfADisposedDocumentIsReportedAsDisposed()
+    {
+        var document = JsonDocument.Parse("""{"a":1}""");
+        var element = document.RootElement;
+        document.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => JevContent.FromJsonElement(element));
     }
 
     [Fact]
