@@ -37,6 +37,9 @@ Dates are UTC, taken from when the packages went to nuget.org.
   a cancellation when `TotalTimeout` has passed or the caller has canceled by then. The exception
   came from disposing the stream, so it also replaced one the reader was leaving with. Asking the
   stream for the next update reports both as before.
+- Two buffers borrowed from the process-wide array pool go back cleared, as the others do: one holds
+  text of the state while it is searched for image references, the other a long question id or label
+  while it is looked up. Their contents used to stay readable to the next borrower.
 
 ## [0.3.1-alpha] - 2026-12-13
 

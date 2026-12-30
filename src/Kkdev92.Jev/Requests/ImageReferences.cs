@@ -113,7 +113,8 @@ internal static class ImageReferences
             }
             finally
             {
-                ArrayPool<byte>.Shared.Return(rented);
+                // Cleared: it held a string of the caller's state.
+                ArrayPool<byte>.Shared.Return(rented, clearArray: true);
             }
         }
     }

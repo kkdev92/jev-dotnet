@@ -645,7 +645,8 @@ internal static class SystemOneResponseReader
         }
         finally
         {
-            ArrayPool<char>.Shared.Return(rented);
+            // Cleared: it held an id or a label, which are the caller's words.
+            ArrayPool<char>.Shared.Return(rented, clearArray: true);
         }
     }
 
