@@ -4,7 +4,7 @@ namespace Kkdev92.Jev;
 
 /// <summary>
 /// The request or its response did not make it: a connection that could not be made or was lost,
-/// a response body cut short, or <see cref="HttpClient.Timeout"/> expiring.
+/// a response body that could not be read in full, or <see cref="HttpClient.Timeout"/> expiring.
 /// </summary>
 /// <remarks>
 /// <see cref="JevException.Transmission"/> says whether anything was sent. When it is
@@ -26,7 +26,7 @@ public sealed class JevTransportException : JevException
     private static string Describe(JevOperation operation, JevTransportFailure failure) => failure switch
     {
         JevTransportFailure.Connect => $"Could not connect to the TypeSafe API for {Operations.Describe(operation)}. Nothing was sent.",
-        JevTransportFailure.ResponseBody => $"The response to {Operations.Describe(operation)} ended before it was complete.",
+        JevTransportFailure.ResponseBody => $"The response to {Operations.Describe(operation)} could not be read in full.",
         JevTransportFailure.HttpClientTimeout => $"HttpClient.Timeout expired during {Operations.Describe(operation)}. The SDK's own deadline is JevClientOptions.Timeout; consider setting HttpClient.Timeout to Timeout.InfiniteTimeSpan so that one limit governs the call.",
         _ => $"The request for {Operations.Describe(operation)} failed in transit.",
     };
@@ -41,7 +41,7 @@ public enum JevTransportFailure
     /// <summary>A connection could not be established: name resolution, TCP or TLS. Nothing was sent.</summary>
     Connect = 1,
 
-    /// <summary>Headers arrived but the body did not arrive in full.</summary>
+    /// <summary>Headers arrived but the body could not be read in full: it was cut short, or did not decompress.</summary>
     ResponseBody = 2,
 
     /// <summary>The <see cref="HttpClient"/>'s own timeout fired, not the SDK's deadline.</summary>
