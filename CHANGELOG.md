@@ -31,6 +31,8 @@ Dates are UTC, taken from when the packages went to nuget.org.
   and its retry. It used to come out as an `InvalidDataException` or an `InvalidOperationException`.
 - `jev.client.operation.active` returns to zero after calls that were already in progress when a
   listener arrived. Each of them used to leave it one lower for as long as the listener ran.
+- A typed state whose converter writes raw JSON with whitespace in front of it is sent. It used to be
+  refused as something other than an object, an array or a string.
 
 ## [0.3.1-alpha] - 2026-12-13
 
