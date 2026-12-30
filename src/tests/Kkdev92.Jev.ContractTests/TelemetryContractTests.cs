@@ -97,6 +97,47 @@ public sealed class TelemetryContractTests
         }
     }
 
+    /// <summary>
+    /// A listener can arrive in the middle of a call. It never heard that call begin, so hearing it
+    /// end would leave the calls in progress one short from then on.
+    /// </summary>
+    [Fact]
+    public async Task TheCallsInProgressReturnToZeroWheneverTheListenerArrives()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (plan, _, _) = Plan();
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var client = Create(new FakeHttpMessageHandler(async (_, _) =>
+        {
+            await answer.Task;
+            return FakeResponses.Json(Answer());
+        }));
+
+        var inProgress = 0L;
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, l) =>
+            {
+                if (ReferenceEquals(instrument, JevTelemetry.Active))
+                {
+                    l.EnableMeasurementEvents(instrument);
+                }
+            },
+        };
+        listener.SetMeasurementEventCallback<long>((_, value, _, _) => Interlocked.Add(ref inProgress, value));
+
+        var before = client.EvaluateAsync("text", plan, cancellationToken: token);
+        listener.Start();
+        var after = client.EvaluateAsync("text", plan, cancellationToken: token);
+        Assert.Equal(1, Interlocked.Read(ref inProgress));
+
+        answer.SetResult();
+        await before;
+        await after;
+
+        Assert.Equal(0, Interlocked.Read(ref inProgress));
+    }
+
     private static ActivityListener Listen(ConcurrentBag<Activity> activities)
     {
         var listener = new ActivityListener

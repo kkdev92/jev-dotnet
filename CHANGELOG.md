@@ -29,6 +29,8 @@ Dates are UTC, taken from when the packages went to nuget.org.
 - With an `HttpClient` of your own that decompresses, a body that is not in the coding its response
   names is `JevTransportException` with `ResponseBody` for an answer, and leaves an error its status
   and its retry. It used to come out as an `InvalidDataException` or an `InvalidOperationException`.
+- `jev.client.operation.active` returns to zero after calls that were already in progress when a
+  listener arrived. Each of them used to leave it one lower for as long as the listener ran.
 
 ## [0.3.1-alpha] - 2026-12-13
 
