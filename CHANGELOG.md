@@ -16,6 +16,15 @@ Dates are UTC, taken from when the packages went to nuget.org.
 
 ## [Unreleased]
 
+### Fixed
+
+- An error response whose JSON holds a string that does not decode, such as an escaped lone
+  surrogate, is reported as the `JevHttpException` its status calls for, and is retried like any
+  other when retries are on. It used to leave the call as an `InvalidOperationException`.
+- `JevContent.FromJson` and `JevContent.FromJsonElement` refuse such a string wherever it is, and an
+  element that nests far too deep, with the `ArgumentException` they document. Some of these used to
+  come out as an `InvalidOperationException`.
+
 ## [0.3.1-alpha] - 2026-12-13
 
 Generated from the same TypeSafe contract as 0.3.0-alpha, OpenAPI `3.1.0`,
