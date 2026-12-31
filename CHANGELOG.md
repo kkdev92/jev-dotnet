@@ -16,6 +16,12 @@ Dates are UTC, taken from when the packages went to nuget.org.
 
 ## [Unreleased]
 
+## [0.3.2-alpha] - 2026-12-31
+
+Generated from the same TypeSafe contract as 0.3.1-alpha, OpenAPI `3.1.0`,
+`info.version` `0.2.0` (document SHA-256 `3ca93b6e…75fbcf4`, contract SHA-256 `8b0cfc1c…79f4cddd`).
+The public API is unchanged.
+
 ### Changed
 
 - `Kkdev92.Jev.Extensions.AI.Evaluation` takes exactly its own version of
@@ -46,6 +52,10 @@ Dates are UTC, taken from when the packages went to nuget.org.
 - Two buffers borrowed from the process-wide array pool go back cleared, as the others do: one holds
   text of the state while it is searched for image references, the other a long question id or label
   while it is looked up. Their contents used to stay readable to the next borrower.
+
+### Notes
+
+- The fixes are checked offline only. No keyed call was made for this version.
 
 ## [0.3.1-alpha] - 2026-12-13
 
@@ -278,7 +288,8 @@ retrieved 2026-09-22 (document SHA-256 `a191f8a7…c0360d5`, contract SHA-256
   endpoint has been checked only without a key: the `401` and `403` bodies, the response headers
   and HTTP/2. What only a keyed call can settle is listed under Known Limitations in the README.
 
-[Unreleased]: https://github.com/kkdev92/jev-dotnet/compare/v0.3.1-alpha...HEAD
+[Unreleased]: https://github.com/kkdev92/jev-dotnet/compare/v0.3.2-alpha...HEAD
+[0.3.2-alpha]: https://github.com/kkdev92/jev-dotnet/compare/v0.3.1-alpha...v0.3.2-alpha
 [0.3.1-alpha]: https://github.com/kkdev92/jev-dotnet/compare/v0.3.0-alpha...v0.3.1-alpha
 [0.3.0-alpha]: https://github.com/kkdev92/jev-dotnet/compare/v0.2.1-alpha...v0.3.0-alpha
 [0.2.1-alpha]: https://github.com/kkdev92/jev-dotnet/compare/v0.2.0-alpha...v0.2.1-alpha
