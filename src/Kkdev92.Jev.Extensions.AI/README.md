@@ -51,7 +51,9 @@ throws `JevReviewRequiredException`, and `Block` throws `JevGuardRejectedExcepti
 with `BlockedMessage` when `BlockBehavior` is `ReturnMessage`. An output policy decides on the
 reply before it is returned. Streaming under an output policy is refused unless
 `OutputStreamingMode` is `Buffer`, which holds the reply, within byte and update limits, until it
-has been judged. A blocked reply has still been generated, so authorize tools where they run.
+has been judged. It takes text and usage only, and releases copies without the provider's raw
+representation, additional properties and annotations. A blocked reply has still been generated, so
+authorize tools where they run.
 
 `JevRoutingChatClient<TRoute>` judges each request and sends it to the client registered for the
 route the decision picks, to a fallback, or nowhere: `RequireReview()` throws, as the guard does.
