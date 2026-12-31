@@ -16,6 +16,12 @@ Dates are UTC, taken from when the packages went to nuget.org.
 
 ## [Unreleased]
 
+### Changed
+
+- `Kkdev92.Jev.Extensions.AI.Evaluation` takes exactly its own version of
+  `Kkdev92.Jev.Extensions.AI`, whose internals it uses. Raising one without the other is reported
+  when NuGet restores; it could have failed at run time.
+
 ### Fixed
 
 - An error response whose JSON holds a string that does not decode, such as an escaped lone
