@@ -3,6 +3,7 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace Kkdev92.Jev.Tests;
 
@@ -345,6 +346,34 @@ public sealed partial class PackageContentTests
         // untested while this still passed.
         Assert.Contains(inspected, name => name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(inspected, name => name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The evaluation package takes exactly the version of the package whose internals it uses.
+    /// </summary>
+    /// <remarks>
+    /// The range is set through an item that belongs to NuGet's pack targets. With an SDK that names
+    /// it differently, the pack would still succeed and write the minimum version again.
+    /// </remarks>
+    [Fact]
+    public void TheEvaluationPackageTakesTheVersionItWasBuiltWith()
+    {
+        const string Evaluation = "Kkdev92.Jev.Extensions.AI.Evaluation";
+        var packages = Packages()
+            .Where(p => Path.GetExtension(p) == ".nupkg" && PackageFileName().Match(Path.GetFileName(p)).Groups["id"].Value == Evaluation)
+            .ToArray();
+        Assert.SkipWhen(packages.Length == 0, "No package found; run 'dotnet pack -c Release -o artifacts' first.");
+
+        foreach (var package in packages)
+        {
+            using var archive = ZipFile.OpenRead(package);
+            using var manifest = archive.GetEntry($"{Evaluation}.nuspec")!.Open();
+            var elements = XDocument.Load(manifest).Descendants().ToArray();
+            var version = elements.Single(e => e.Name.LocalName == "version").Value;
+            var dependency = elements.Single(e => e.Name.LocalName == "dependency" && (string?)e.Attribute("id") == "Kkdev92.Jev.Extensions.AI");
+
+            Assert.Equal($"[{version}]", (string?)dependency.Attribute("version"));
+        }
     }
 
     private static byte[] Contents(ZipArchiveEntry entry)

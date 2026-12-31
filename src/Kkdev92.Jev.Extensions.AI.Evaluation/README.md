@@ -52,8 +52,9 @@ it includes `RequestIdentifiers`, the model names and the request id.
 
 ## Dependencies
 
-`Kkdev92.Jev.Extensions.AI`, and `Microsoft.Extensions.AI.Evaluation` 11.x, which brings the 11.x
-`Microsoft.Extensions` abstractions with it, on .NET 10 too.
+`Kkdev92.Jev.Extensions.AI` of the same version, so raise the two together, and
+`Microsoft.Extensions.AI.Evaluation` 11.x, which brings the 11.x `Microsoft.Extensions` abstractions
+with it, on .NET 10 too.
 
 ## Learn more
 

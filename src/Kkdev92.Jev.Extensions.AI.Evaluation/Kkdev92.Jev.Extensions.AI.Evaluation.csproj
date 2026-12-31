@@ -10,4 +10,19 @@
     <ProjectReference Include="../Kkdev92.Jev.Extensions.AI/Kkdev92.Jev.Extensions.AI.csproj" />
     <PackageReference Include="Microsoft.Extensions.AI.Evaluation" />
   </ItemGroup>
+
+  <!--
+    This package uses internals of Kkdev92.Jev.Extensions.AI. Nothing promises that they stay as they
+    are, and package validation does not compare them, so it takes exactly the version it was built
+    with: NuGet then reports a mixed pair at restore, where a missing member would have shown up at
+    run time. Pack writes a project reference as a minimum version and has no setting for anything
+    else, so the range goes into the item it reads. PackageContentTests reads the result back.
+  -->
+  <Target Name="TakeTheVersionItWasBuiltWith" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Condition="'%(Filename)' == 'Kkdev92.Jev.Extensions.AI'">
+        <ProjectVersion>[%(ProjectVersion)]</ProjectVersion>
+      </_ProjectReferencesWithVersions>
+    </ItemGroup>
+  </Target>
 </Project>
