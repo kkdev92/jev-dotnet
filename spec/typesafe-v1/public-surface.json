@@ -16,7 +16,8 @@
     "Verified against info.version 0.2.0 on 2026-09-23: 2 operations exist, 2 are approved.",
     "Omitted parts recorded on 2026-10-24 against the snapshot retrieved that day (still info.version 0.2.0).",
     "The long-context header approved on 2026-11-09 against the same snapshot: the document retrieved that day was byte-identical.",
-    "The images header, the multipart form and the box question and answer approved on 2026-11-09 against the same snapshot, which brought in every part omitted on 2026-10-24. Nothing is omitted now; the rules above still hold for anything omitted later."
+    "The images header, the multipart form and the box question and answer approved on 2026-11-09 against the same snapshot, which brought in every part omitted on 2026-10-24.",
+    "The model query parameter omitted on 2026-12-31 against the snapshot retrieved that day (still info.version 0.2.0)."
   ],
   "operations": [
     {
@@ -45,5 +46,17 @@
     }
   ],
   "excluded": [],
-  "omitted": []
+  "omitted": [
+    {
+      "pointer": "/paths/~1v1~1systemone/post/parameters/2",
+      "equals": {
+        "in": "query",
+        "name": "model",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "reason": "A second place to name the model. The document takes it here or in the request body, and the two must match where both are given. This SDK names it in the body of every request and never sends the parameter."
+    }
+  ]
 }

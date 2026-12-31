@@ -9,17 +9,17 @@
   ],
   "contract": "typesafe-v1",
   "source": "https://api.typesafe.ai/openapi.json",
-  "retrievedAtUtc": "2026-10-24T06:49:38Z",
+  "retrievedAtUtc": "2026-12-31T06:54:05Z",
   "openapi": "3.1.0",
   "title": "TypeSafe",
   "infoVersion": "0.2.0",
   "upstream": {
-    "sha256": "3ca93b6e6b9aa8d7820531b78c66ed7a9798b11e6e163ad96b140fb3d75fbcf4",
-    "byteLength": 22467
+    "sha256": "9effe21f1d0faf71176670bed554232678652a0332784f136649619dc989d917",
+    "byteLength": 22665
   },
   "snapshot": {
     "file": "openapi.json",
-    "sha256": "8b0cfc1cc772be7da4ef5a15254d9d40d9784af0d7f29a73265dd23379f4cddd",
-    "byteLength": 17927
+    "sha256": "13fe50c211ed5517e49005fdb9f45f6506d764189e6d64e6580d2cf2d2318e6b",
+    "byteLength": 18058
   }
 }

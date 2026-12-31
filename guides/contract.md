@@ -114,7 +114,7 @@ what a decision relies on.
 | Native AOT | supported, and exercised in CI on consumer applications with and without the AI packages |
 | Trimming | `IsAotCompatible`; the trim and AOT analyzers report no warnings |
 | SDK (to build) | exactly the version in `global.json`; `rollForward: disable` |
-| TypeSafe API | OpenAPI `3.1.0`, `info.version` `0.2.0`, contract extracted 2026-10-24 |
+| TypeSafe API | OpenAPI `3.1.0`, `info.version` `0.2.0`, contract extracted 2026-12-31 |
 
 The TypeSafe API version and this package's version are **independent axes**.
 

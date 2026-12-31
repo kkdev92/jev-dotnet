@@ -40,6 +40,24 @@ internal static class SpecFixture
         };
     }
 
+    /// <summary>A snapshot whose <c>/v1/systemone</c> headers have been edited.</summary>
+    /// <remarks>
+    /// The model query parameter the committed contract omits stands in the same list and is named
+    /// by its place there. It is taken out of the document and off the omitted parts first, so that
+    /// a header that moved or went away is what is under test.
+    /// </remarks>
+    public static SpecSnapshot WithHeaders(Action<JsonArray> edit)
+    {
+        var snapshot = With(d =>
+        {
+            var parameters = d["paths"]!["/v1/systemone"]!["post"]!["parameters"]!.AsArray();
+            parameters.Remove(parameters.Single(p => p!["in"]!.GetValue<string>() == "query"));
+            edit(parameters);
+        });
+
+        return snapshot with { PublicSurface = snapshot.PublicSurface with { Omitted = [] } };
+    }
+
     public static JsonObject Schema(this JsonObject document, string name) => document["components"]!["schemas"]![name]!.AsObject();
 
     public static JsonObject Property(this JsonObject document, string schema, string property) => document.Schema(schema)["properties"]![property]!.AsObject();
