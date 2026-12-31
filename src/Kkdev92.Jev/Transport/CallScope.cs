@@ -29,6 +29,7 @@ internal sealed class CallScope : IAsyncDisposable
     private readonly long _started;
     private readonly Activity? _activity;
     private readonly AttemptHistory? _history;
+    private readonly bool _countedAsActive;
     private bool _admitted;
     private string _outcome = JevTelemetry.Outcomes.Error;
 
@@ -52,6 +53,7 @@ internal sealed class CallScope : IAsyncDisposable
 
         if (JevTelemetry.Active.Enabled)
         {
+            _countedAsActive = true;
             JevTelemetry.Active.Add(1, new KeyValuePair<string, object?>(JevTelemetry.OperationTag, Operations.TagValue(operation)));
         }
     }
@@ -280,7 +282,9 @@ internal sealed class CallScope : IAsyncDisposable
             JevTelemetry.Duration.Record(Elapsed.TotalSeconds, operationTag, new KeyValuePair<string, object?>(JevTelemetry.OutcomeTag, _outcome));
         }
 
-        if (JevTelemetry.Active.Enabled)
+        // Only what was added is taken away: a listener that arrived during the call was never told
+        // of its start.
+        if (_countedAsActive)
         {
             JevTelemetry.Active.Add(-1, operationTag);
         }
