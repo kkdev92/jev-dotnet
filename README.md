@@ -13,7 +13,7 @@ through a typed handle.
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14773/badge)](https://www.bestpractices.dev/projects/14773)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> **Status:** `0.3.1-alpha`. Public APIs may change before 1.0.
+> **Status:** `0.3.2-alpha`. Public APIs may change before 1.0.
 
 ## Quick Start
 
