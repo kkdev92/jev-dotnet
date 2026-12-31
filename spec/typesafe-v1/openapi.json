@@ -538,7 +538,6 @@
           }
         },
         "required": [
-          "model",
           "state",
           "questions"
         ],
@@ -691,6 +690,13 @@
               "enum": [
                 "true"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "model",
+            "schema": {
               "type": "string"
             }
           }

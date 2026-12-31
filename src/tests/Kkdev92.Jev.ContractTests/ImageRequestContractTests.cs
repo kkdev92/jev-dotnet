@@ -40,6 +40,7 @@ public sealed class ImageRequestContractTests
         json.Validate(validation, "$");
 
         Assert.True(validation.IsValid, string.Join("; ", validation.Violations));
+        Assert.Equal("jev-latest", json.Model);
         Assert.Equal(state, json.State.GetString());
         Assert.Equal(["tone", "urgent"], json.Questions.Keys);
         Assert.Equal([image.Reference], json.Assets!.Keys);

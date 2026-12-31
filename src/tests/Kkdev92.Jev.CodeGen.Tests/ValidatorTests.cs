@@ -66,12 +66,11 @@ public sealed class ValidatorTests
     [Fact]
     public void AnApprovedHeaderMayMoveInTheList()
     {
-        var snapshot = SpecFixture.With(d =>
+        var snapshot = SpecFixture.WithHeaders(headers =>
         {
-            var parameters = d["paths"]!["/v1/systemone"]!["post"]!["parameters"]!.AsArray();
-            var first = parameters[0]!;
-            parameters.RemoveAt(0);
-            parameters.Add(first);
+            var first = headers[0]!;
+            headers.RemoveAt(0);
+            headers.Add(first);
         });
 
         var systemOne = Validate(snapshot).Operations.Single(o => o.Approval.ConstantName == "SystemOne");
@@ -96,7 +95,7 @@ public sealed class ValidatorTests
     [Fact]
     public void AnApprovedHeaderThatDisappearedIsAnError()
     {
-        var snapshot = SpecFixture.With(d => d["paths"]!["/v1/systemone"]!["post"]!["parameters"]!.AsArray().RemoveAt(1));
+        var snapshot = SpecFixture.WithHeaders(headers => headers.RemoveAt(1));
 
         var exception = Assert.Throws<InvalidDataException>(() => Validate(snapshot));
         Assert.Contains("does not declare", exception.Message, StringComparison.Ordinal);

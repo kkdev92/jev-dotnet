@@ -120,7 +120,8 @@ public sealed class DiffTests
         var added = Diff(d => Parameters(d).Add(JsonNode.Parse("""{"in":"header","name":"TypeSafe-Danger-Zone-Other","schema":{"enum":["true"],"type":"string"}}""")));
         Assert.Contains(added.Additive, l => l.Contains("new header TypeSafe-Danger-Zone-Other", StringComparison.Ordinal));
 
-        var removed = Diff(d => Parameters(d).RemoveAt(1));
+        // Renamed rather than taken out: the omitted model parameter behind it keeps its place.
+        var removed = Diff(d => Parameters(d)[1]!["name"] = "TypeSafe-Danger-Zone-Renamed");
         Assert.Contains(removed.Breaking, l => l.Contains("no longer declares the header TypeSafe-Danger-Zone-Long-Context", StringComparison.Ordinal));
 
         var changed = Diff(d => Parameters(d)[1]!["schema"]!["enum"] = new JsonArray("1"));

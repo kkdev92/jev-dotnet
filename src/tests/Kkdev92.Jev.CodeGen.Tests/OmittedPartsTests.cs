@@ -12,8 +12,9 @@ namespace Kkdev92.Jev.CodeGen.Tests;
 /// read as absent, and only while the document has them exactly as recorded.
 /// </summary>
 /// <remarks>
-/// Nothing is omitted from the committed contract, so these tests omit what the SDK left out until
-/// it sent images: the images header, the form, the assets and the box question and answer.
+/// The committed contract omits one part, the model query parameter. These tests also omit what the
+/// SDK left out until it sent images: the images header, the form, the assets and the box question
+/// and answer.
 /// </remarks>
 public sealed class OmittedPartsTests
 {
@@ -31,12 +32,21 @@ public sealed class OmittedPartsTests
         "/components/schemas/BoxCoordinates",
     ];
 
+    /// <summary>
+    /// The model can be named in the query or in the body. The SDK names it in the body, so the
+    /// parameter is the one part left out, and the body still takes a model.
+    /// </summary>
     [Fact]
-    public void NothingIsOmittedFromTheCommittedContract()
+    public void TheCommittedContractOmitsOnlyTheModelQueryParameter()
     {
-        var contract = OpenApiParser.Parse(SpecFixture.Committed());
+        var committed = SpecFixture.Committed();
+        var contract = OpenApiParser.Parse(committed);
+        var omitted = Assert.Single(committed.PublicSurface.Omitted);
 
-        Assert.Empty(SpecFixture.Committed().PublicSurface.Omitted);
+        Assert.Equal("query", omitted.Value.GetProperty("in").GetString());
+        Assert.Equal("model", omitted.Value.GetProperty("name").GetString());
+        Assert.Contains(((ObjectSchemaDef)contract.Schema("SystemOneRequest")).Properties, p => p.WireName == "model");
+
         Assert.Contains(contract.Schemas, s => s.WireName == "BoxCoordinates");
         Assert.Equal(["box", "choice", "noul", "score"], Tags(contract, "Question"));
         Assert.Equal(["box", "choice", "noul", "score"], Tags(contract, "Answer"));
@@ -92,6 +102,7 @@ public sealed class OmittedPartsTests
                 [
                     Omit("/paths/~1v1~1systemone/post/parameters/0", parameters[0]),
                     Omit("/paths/~1v1~1systemone/post/parameters/1", parameters[1]),
+                    .. committed.PublicSurface.Omitted,
                 ],
             },
         };
@@ -110,7 +121,7 @@ public sealed class OmittedPartsTests
         Assert.Contains("twice", exception.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>The committed snapshot with these parts omitted, and the images header no longer approved.</summary>
+    /// <summary>The committed snapshot with these parts omitted as well, and the images header no longer approved.</summary>
     private static SpecSnapshot Omitting(IReadOnlyList<OmittedPart> parts)
     {
         var committed = SpecFixture.Committed();
@@ -120,7 +131,7 @@ public sealed class OmittedPartsTests
             PublicSurface = committed.PublicSurface with
             {
                 Operations = [.. committed.PublicSurface.Operations.Select(o => o with { Headers = [.. o.Headers.Where(h => h.Name != "TypeSafe-Danger-Zone-Images")] })],
-                Omitted = parts,
+                Omitted = [.. committed.PublicSurface.Omitted, .. parts],
             },
         };
     }

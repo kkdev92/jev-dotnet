@@ -18,9 +18,9 @@ Dates are UTC, taken from when the packages went to nuget.org.
 
 ## [0.3.2-alpha] - 2026-12-31
 
-Generated from the same TypeSafe contract as 0.3.1-alpha, OpenAPI `3.1.0`,
-`info.version` `0.2.0` (document SHA-256 `3ca93b6e…75fbcf4`, contract SHA-256 `8b0cfc1c…79f4cddd`).
-The public API is unchanged.
+Generated from a newer snapshot of TypeSafe's contract: OpenAPI document `3.1.0`, `info.version`
+`0.2.0` (document SHA-256 `9effe21f…989d917`, contract SHA-256 `13fe50c2…d2318e6b`). The public API
+is unchanged.
 
 ### Changed
 
@@ -55,6 +55,8 @@ The public API is unchanged.
 
 ### Notes
 
+- The newer document also takes the model as a query parameter. The SDK goes on naming it in the
+  body of every request and never sends the parameter.
 - The fixes are checked offline only. No keyed call was made for this version.
 
 ## [0.3.1-alpha] - 2026-12-13
