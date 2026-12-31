@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 # One at a time, but never cancelled: a cancelled run could stop after opening an issue and before
 # commenting on it.
@@ -30,6 +29,8 @@ jobs:
   diff:
     name: compare against the live document
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,8 +54,29 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Open an issue when the document moved
+      - name: Keep the differences for the report
         if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contract-diff
+          path: diff.txt
+          if-no-files-found: error
+
+  # The one job that can write. It checks nothing out and runs nothing from the repository: what the
+  # comparison restores and builds never has the token that opens issues.
+  report:
+    name: open an issue when the document moved
+    needs: diff
+    if: needs.diff.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: contract-diff
+
+      - name: Open an issue, or add to the open one
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
