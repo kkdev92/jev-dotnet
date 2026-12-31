@@ -144,6 +144,41 @@ public sealed class RequestContractTests
         Assert.Empty(handler.Requests);
     }
 
+    /// <summary>A converter that writes raw JSON writes the whitespace in front of it too, and that is not the value.</summary>
+    [Theory]
+    [InlineData("{\"subject\":\"Refund\"}", JsonValueKind.Object)]
+    [InlineData("\r\n\t {\"subject\":\"Refund\"}", JsonValueKind.Object)]
+    [InlineData("\n[1, 2]", JsonValueKind.Array)]
+    [InlineData("  \"Refund\"", JsonValueKind.String)]
+    public async Task ATypedStateWrittenAsRawJsonIsTakenForWhatItIs(string json, JsonValueKind kind)
+    {
+        var handler = FakeHttpMessageHandler.Always(Answer());
+        var (plan, _, _) = Plan();
+
+        await Create(handler).EvaluateAsync(new RawJson(json), ContractJsonContext.Default.RawJson, plan, cancellationToken: TestContext.Current.CancellationToken);
+
+        using var document = JsonDocument.Parse(Assert.Single(handler.Requests).Body);
+        var state = document.RootElement.GetProperty("state");
+
+        Assert.Equal(kind, state.ValueKind);
+        Assert.True(JsonElement.DeepEquals(JsonElement.Parse(json), state));
+    }
+
+    [Theory]
+    [InlineData("42")]
+    [InlineData(" 42")]
+    [InlineData("\r\ntrue")]
+    [InlineData("\tnull")]
+    public async Task ARawTypedStateThatIsNotAnObjectArrayOrStringIsStillRefused(string json)
+    {
+        var handler = FakeHttpMessageHandler.Always(Answer());
+        var (plan, _, _) = Plan();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => Create(handler)
+            .EvaluateAsync(new RawJson(json), ContractJsonContext.Default.RawJson, plan, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Empty(handler.Requests);
+    }
+
     [Fact]
     public async Task PreparedContentIsSentAsJsonNotAsAString()
     {
@@ -291,9 +326,21 @@ public sealed class RequestContractTests
     }
 
     internal sealed record Ticket(string Subject, string[] Messages);
+
+    /// <summary>JSON kept as text, and written as it is.</summary>
+    [JsonConverter(typeof(RawJsonConverter))]
+    internal sealed record RawJson(string Json);
+
+    internal sealed class RawJsonConverter : JsonConverter<RawJson>
+    {
+        public override RawJson Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => throw new NotSupportedException();
+
+        public override void Write(Utf8JsonWriter writer, RawJson value, JsonSerializerOptions options) => writer.WriteRawValue(value.Json);
+    }
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(RequestContractTests.Ticket))]
+[JsonSerializable(typeof(RequestContractTests.RawJson))]
 [JsonSerializable(typeof(int))]
 internal sealed partial class ContractJsonContext : JsonSerializerContext;

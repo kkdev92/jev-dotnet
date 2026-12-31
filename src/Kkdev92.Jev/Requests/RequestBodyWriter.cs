@@ -115,16 +115,18 @@ internal static class RequestBodyWriter
                 typed.Write(writer);
                 writer.Flush();
 
-                // The writer emits no whitespace, so the first byte after the property name is the
-                // first byte of the value, and it says what the value is.
-                if (buffer.WrittenCount <= start || buffer.WrittenSpan[start] is not ((byte)'{' or (byte)'[' or (byte)'"'))
+                // The first byte of the value says what the value is. The writer itself puts no
+                // whitespace before it, but a converter that writes raw JSON keeps what that has.
+                var value = buffer.WrittenSpan[start..].TrimStart(" \t\r\n"u8);
+
+                if (value.IsEmpty || value[0] is not ((byte)'{' or (byte)'[' or (byte)'"'))
                 {
                     throw new ArgumentException("The state must serialize to a JSON object, array or string. The API does not accept a number, a boolean or null as the state.", "state");
                 }
 
                 // A typed state is only text once it is written; a state given as text or content
                 // was checked before the call started.
-                RequestImages.CheckState(buffer.WrittenSpan[start..], plan, callImages);
+                RequestImages.CheckState(value, plan, callImages);
             }
             else
             {
