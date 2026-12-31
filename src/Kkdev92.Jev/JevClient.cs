@@ -528,8 +528,11 @@ public sealed partial class JevClient
                             var content = await BoundedContent.ReadAsync(response.Content, _settings.MaxResponseBodyBytes, scope.Operation, scope.Token).ConfigureAwait(false);
                             return new Exchange(content, requestId, response.Version, status);
                         }
-                        catch (Exception ex) when (ex is IOException or HttpRequestException && !scope.Token.IsCancellationRequested)
+                        catch (Exception ex) when (ex is IOException or HttpRequestException)
                         {
+                            // A read that breaks as the call is stopped is reported as the stop.
+                            scope.Token.ThrowIfCancellationRequested();
+
                             // The service answered and the answer did not arrive in full. It may
                             // well have been billed; retrying it is a network-failure retry.
                             var failure = new JevTransportException(scope.Operation, JevTransportFailure.ResponseBody, JevRequestTransmission.Started, null);
@@ -567,9 +570,12 @@ public sealed partial class JevClient
         {
             body = await BoundedContent.ReadTruncatedAsync(response.Content, _settings.MaxErrorBodyBytes, scope.Token).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or HttpRequestException && !scope.Token.IsCancellationRequested)
+        catch (Exception ex) when (ex is IOException or HttpRequestException)
         {
-            // The status is the answer; a body that broke off adds nothing to it.
+            // A read that breaks as the call is stopped is reported as the stop.
+            scope.Token.ThrowIfCancellationRequested();
+
+            // Otherwise the status is the answer; a body that broke off adds nothing to it.
         }
 
         var (errorType, validationErrors) = ErrorBody.Parse(body);

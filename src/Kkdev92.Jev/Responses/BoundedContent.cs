@@ -22,6 +22,11 @@ namespace Kkdev92.Jev.Responses;
 /// and nothing borrowed from the connection outlives the call. This is not a streaming API and
 /// does not claim to be.
 /// </para>
+/// <para>
+/// A body that cannot be read to its end throws <see cref="IOException"/> or
+/// <see cref="HttpRequestException"/>, whether the connection was lost or the body is not in the
+/// content coding its response names.
+/// </para>
 /// </remarks>
 internal static class BoundedContent
 {
@@ -82,7 +87,19 @@ internal static class BoundedContent
                     buffer = grown;
                 }
 
-                var read = await stream.ReadAsync(buffer.AsMemory(length), cancellationToken).ConfigureAwait(false);
+                int read;
+
+                try
+                {
+                    read = await stream.ReadAsync(buffer.AsMemory(length), cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is InvalidDataException or (InvalidOperationException and not ObjectDisposedException))
+                {
+                    // A handler that decompresses does it as the body is read. What it throws for
+                    // bytes it cannot decode is not an IOException: the gzip and deflate streams
+                    // throw the first of these, and the Brotli stream the second.
+                    throw new IOException("The response body could not be decompressed.");
+                }
 
                 if (read == 0)
                 {
