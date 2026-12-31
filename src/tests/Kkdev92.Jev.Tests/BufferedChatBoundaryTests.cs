@@ -76,6 +76,75 @@ public sealed class BufferedChatBoundaryTests
         Assert.Equal(1, provider.Disposals);
     }
 
+    // The list that the documentation of JevOutputStreamingMode.Buffer gives.
+    [Fact]
+    public async Task ReleasedUpdatesAreCopiesWithoutWhatOnlyTheProviderKnows()
+    {
+        var (judge, _, plan, _) = ChatAdapterTests.Judge();
+        var time = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        var usage = new UsageDetails
+        {
+            InputTokenCount = 1,
+            OutputTokenCount = 2,
+            TotalTokenCount = 3,
+            CachedInputTokenCount = 4,
+            ReasoningTokenCount = 5,
+            AdditionalCounts = new() { ["custom"] = 6 },
+        };
+        var sent = new ChatResponseUpdate
+        {
+            Role = ChatRole.Assistant,
+            AuthorName = "author",
+            ResponseId = "response",
+            MessageId = "message",
+            ConversationId = "conversation",
+            ModelId = "model",
+            CreatedAt = time,
+            FinishReason = ChatFinishReason.Stop,
+            RawRepresentation = new object(),
+            AdditionalProperties = new() { ["key"] = "value" },
+            Contents =
+            [
+                new TextContent("text")
+                {
+                    Annotations = [new CitationAnnotation { Title = "source" }],
+                    AdditionalProperties = new() { ["key"] = "value" },
+                    RawRepresentation = new object(),
+                },
+                new UsageContent(usage),
+            ],
+        };
+        using var provider = new StreamingProvider([sent], false);
+        using var guard = new JevGuardChatClient(provider, judge, outputPolicy: new(new(plan, _ => JevGuardDecision.Allow)),
+            options: new() { OutputStreamingMode = JevOutputStreamingMode.Buffer }, leaveOpen: true);
+        var received = new List<ChatResponseUpdate>();
+        await foreach (var update in guard.GetStreamingResponseAsync([new(ChatRole.User, "input")], cancellationToken: TestContext.Current.CancellationToken))
+        {
+            received.Add(update);
+        }
+
+        var released = Assert.Single(received);
+        Assert.NotSame(sent, released);
+        Assert.Equal((ChatRole.Assistant, "author", "response", "message"),
+            (released.Role, released.AuthorName, released.ResponseId, released.MessageId));
+        Assert.Equal(("conversation", "model", time, ChatFinishReason.Stop),
+            (released.ConversationId, released.ModelId, released.CreatedAt, released.FinishReason));
+        Assert.Null(released.RawRepresentation);
+        Assert.Null(released.AdditionalProperties);
+
+        Assert.Equal(2, released.Contents.Count);
+        var text = Assert.IsType<TextContent>(released.Contents[0]);
+        Assert.Equal("text", text.Text);
+        Assert.Null(text.Annotations);
+        Assert.Null(text.AdditionalProperties);
+        Assert.Null(text.RawRepresentation);
+
+        var counts = Assert.IsType<UsageContent>(released.Contents[1]).Details;
+        Assert.Equal((1L, 2L, 3L), (counts.InputTokenCount, counts.OutputTokenCount, counts.TotalTokenCount));
+        Assert.Equal((4L, 5L), (counts.CachedInputTokenCount, counts.ReasoningTokenCount));
+        Assert.Null(counts.AdditionalCounts);
+    }
+
     private sealed class StreamingProvider(ChatResponseUpdate[] updates, bool faultOnDispose) : IChatClient
     {
         public int Disposals { get; private set; }

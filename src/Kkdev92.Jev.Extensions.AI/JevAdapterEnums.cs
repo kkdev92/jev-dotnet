@@ -39,6 +39,14 @@ public enum JevOutputStreamingMode
     /// until the output policy has judged the whole reply; then release them, or the blocked message
     /// instead.
     /// </summary>
+    /// <remarks>
+    /// The updates released are copies. They keep the text, the role, the author, the identifiers, the
+    /// creation time, the finish reason and the input, output, total, cached input and reasoning token
+    /// counts. Raw representations, additional properties, annotations and other counts are left out.
+    /// Content other than text and usage, such as a function call, fails the call with
+    /// <see cref="JevAdapterFailureReason.UnsupportedStreamingContent"/>. A call that does not stream
+    /// returns the provider's own response.
+    /// </remarks>
     Buffer = 1,
 }
 

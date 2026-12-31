@@ -40,6 +40,11 @@ reply before it is returned. Streaming under an output policy is refused unless
 has been judged. A blocked reply has still been generated: a decision afterwards cannot undo what a
 tool did meanwhile, so authorize tools where they run.
 
+The updates a buffered stream releases are copies with the text, the role, the identifiers, the
+finish reason and the usual token counts. The provider's raw representation, additional properties
+and annotations are not in them, and content other than text and usage, such as a function call,
+fails the call. A call that does not stream returns the provider's own response.
+
 `JevRoutingChatClient<TRoute>` judges each request and sends it to the `IChatClient` registered for
 the route the decision picks, to a fallback, or nowhere: `RequireReview()` throws, as the guard
 does. `JevAIFunction.Create` exposes a decision as an `AIFunction` a model can call, with one
