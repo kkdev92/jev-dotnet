@@ -76,7 +76,16 @@ internal sealed class Pipeline
         }
     }
 
-    public async ValueTask FinishAsync(bool primaryFailure)
+    public ValueTask FinishAsync(bool primaryFailure) => FinishAsync(primaryFailure, abandoned: false);
+
+    /// <summary>Releases what the pipeline holds, and reports what ended it.</summary>
+    /// <param name="primaryFailure">An exception is already on its way out. A deadline or a cancellation still comes before it.</param>
+    /// <param name="abandoned">
+    /// The reader of a stream left before its end. It asked for nothing more, so neither the deadline
+    /// nor a cancellation is reported to it, only a failure to clean up. It may be leaving with an
+    /// exception of its own, which one thrown from here would replace.
+    /// </param>
+    public async ValueTask FinishAsync(bool primaryFailure, bool abandoned)
     {
         if (primaryFailure) { Stop(); }
         if (_timer is not null)
@@ -92,7 +101,7 @@ internal sealed class Pipeline
         }
 
         _source.Dispose();
-        Check();
+        if (!abandoned) { Check(); }
         if (!primaryFailure && _notice?.IsFaulted == true)
         {
             throw new JevAdapterException(JevAdapterStage.Lifecycle, JevAdapterFailureReason.DownstreamFailure);

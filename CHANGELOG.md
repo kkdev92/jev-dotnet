@@ -33,6 +33,10 @@ Dates are UTC, taken from when the packages went to nuget.org.
   listener arrived. Each of them used to leave it one lower for as long as the listener ran.
 - A typed state whose converter writes raw JSON with whitespace in front of it is sent. It used to be
   refused as something other than an object, an array or a string.
+- Leaving a guarded or routed stream before its end no longer throws `JevPipelineTimeoutException` or
+  a cancellation when `TotalTimeout` has passed or the caller has canceled by then. The exception
+  came from disposing the stream, so it also replaced one the reader was leaving with. Asking the
+  stream for the next update reports both as before.
 
 ## [0.3.1-alpha] - 2026-12-13
 

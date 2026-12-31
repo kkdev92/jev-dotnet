@@ -48,6 +48,7 @@ internal sealed class ChatFlow(PipelineSettings settings, Action checkLifetime,
         var run = new Pipeline(settings, method, enumeration);
         bool failed = true;
         bool delivering = false;
+        bool abandoned = false;
         try
         {
             checkLifetime();
@@ -101,6 +102,7 @@ internal sealed class ChatFlow(PipelineSettings settings, Action checkLifetime,
                     {
                         if (exhausted || delivering)
                         {
+                            abandoned = delivering;
                             delivering = false;
                             throw Failures.From(ex, JevAdapterStage.Lifecycle, JevAdapterFailureReason.DownstreamFailure);
                         }
@@ -135,8 +137,10 @@ internal sealed class ChatFlow(PipelineSettings settings, Action checkLifetime,
         }
         finally
         {
+            // Still at a yield: the reader left there, and did not come back for the next update.
+            abandoned |= failed && delivering;
             if (failed) { run.Stop(); }
-            await run.FinishAsync(failed && !delivering).ConfigureAwait(false);
+            await run.FinishAsync(failed && !delivering, abandoned).ConfigureAwait(false);
         }
     }
 

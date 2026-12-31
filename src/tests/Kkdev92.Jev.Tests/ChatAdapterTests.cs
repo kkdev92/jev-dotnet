@@ -2,6 +2,7 @@ using System.Text.Json;
 using Kkdev92.Jev.Extensions.AI;
 using Kkdev92.Jev.TestSupport;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Kkdev92.Jev.Tests;
 
@@ -136,6 +137,116 @@ public sealed class ChatAdapterTests
         Assert.DoesNotContain("private-sentinel", ex.ToString(), StringComparison.Ordinal);
     }
 
+    /// <summary>A reader that leaves asks for nothing more, so there is nothing left to time out or to cancel.</summary>
+    [Theory]
+    [InlineData("guard", true)]
+    [InlineData("guard", false)]
+    [InlineData("buffered guard", true)]
+    [InlineData("buffered guard", false)]
+    [InlineData("router", true)]
+    [InlineData("router", false)]
+    public async Task LeavingAStreamReportsNeitherItsDeadlineNorItsCancellation(string adapter, bool pastTheDeadline)
+    {
+        var clock = new FakeTimeProvider();
+        using var stop = new CancellationTokenSource();
+        using var inner = new FakeChat();
+        using var client = Streaming(adapter, inner, clock);
+        var reader = client.GetStreamingResponseAsync([new(ChatRole.User, "ticket")], cancellationToken: stop.Token)
+            .GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        Assert.True(await reader.MoveNextAsync());
+
+        if (pastTheDeadline) { clock.Advance(TimeSpan.FromSeconds(2)); } else { await stop.CancelAsync(); }
+
+        await reader.DisposeAsync();
+    }
+
+    [Theory]
+    [InlineData("guard", true)]
+    [InlineData("guard", false)]
+    [InlineData("buffered guard", true)]
+    [InlineData("buffered guard", false)]
+    [InlineData("router", true)]
+    [InlineData("router", false)]
+    public async Task AskingAStreamForMoreStillReportsThem(string adapter, bool pastTheDeadline)
+    {
+        var clock = new FakeTimeProvider();
+        using var stop = new CancellationTokenSource();
+        using var inner = new FakeChat();
+        using var client = Streaming(adapter, inner, clock);
+        var reader = client.GetStreamingResponseAsync([new(ChatRole.User, "ticket")], cancellationToken: stop.Token)
+            .GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        Assert.True(await reader.MoveNextAsync());
+
+        if (pastTheDeadline)
+        {
+            clock.Advance(TimeSpan.FromSeconds(2));
+            await Assert.ThrowsAsync<JevPipelineTimeoutException>(() => reader.MoveNextAsync().AsTask());
+        }
+        else
+        {
+            await stop.CancelAsync();
+            var ex = await Assert.ThrowsAsync<OperationCanceledException>(() => reader.MoveNextAsync().AsTask());
+            Assert.Equal(stop.Token, ex.CancellationToken);
+        }
+
+        await reader.DisposeAsync();
+    }
+
+    [Theory]
+    [InlineData("guard")]
+    [InlineData("buffered guard")]
+    [InlineData("router")]
+    public async Task AReaderThatFailsPastTheDeadlineKeepsItsOwnFailure(string adapter)
+    {
+        var clock = new FakeTimeProvider();
+        using var inner = new FakeChat();
+        using var client = Streaming(adapter, inner, clock);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await foreach (var update in client.GetStreamingResponseAsync([new(ChatRole.User, "ticket")], cancellationToken: TestContext.Current.CancellationToken))
+            {
+                clock.Advance(TimeSpan.FromSeconds(2));
+                throw new InvalidOperationException("the reader's own failure");
+            }
+        });
+        Assert.Equal("the reader's own failure", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LeavingAStreamPastItsDeadlineStillReportsACleanupFailure(bool onDisposal)
+    {
+        var clock = new FakeTimeProvider();
+        using var inner = new FakeChat { FaultOnCancellation = !onDisposal, FaultOnStreamDisposal = onDisposal };
+        using var client = Streaming("guard", inner, clock);
+        var reader = client.GetStreamingResponseAsync([new(ChatRole.User, "ticket")], cancellationToken: TestContext.Current.CancellationToken)
+            .GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        Assert.True(await reader.MoveNextAsync());
+        clock.Advance(TimeSpan.FromSeconds(2));
+        var ex = await Assert.ThrowsAsync<JevAdapterException>(() => reader.DisposeAsync().AsTask());
+        Assert.Equal(JevAdapterStage.Lifecycle, ex.Stage);
+        Assert.Equal(JevAdapterFailureReason.DownstreamFailure, ex.ReasonCode);
+        Assert.DoesNotContain("private-sentinel", ex.ToString(), StringComparison.Ordinal);
+    }
+
+    private static IChatClient Streaming(string adapter, IChatClient inner, TimeProvider clock)
+    {
+        var (judge, _, plan, _) = Judge();
+        var budget = TimeSpan.FromSeconds(1);
+        var allow = new JevGuardPolicy(new(plan, _ => JevGuardDecision.Allow));
+        return adapter switch
+        {
+            "guard" => new JevGuardChatClient(inner, judge, allow, options: new() { TotalTimeout = budget, TimeProvider = clock }, leaveOpen: true),
+            "buffered guard" => new JevGuardChatClient(inner, judge, outputPolicy: allow,
+                options: new() { TotalTimeout = budget, TimeProvider = clock, OutputStreamingMode = JevOutputStreamingMode.Buffer }, leaveOpen: true),
+            "router" => new JevRoutingChatClient<int>(judge, new(plan, _ => JevRouteDecision<int>.UseRoute(1)),
+                new Dictionary<int, IChatClient> { [1] = inner }, options: new() { TotalTimeout = budget, TimeProvider = clock }),
+            _ => throw new ArgumentOutOfRangeException(nameof(adapter)),
+        };
+    }
+
     [Fact]
     public void LifecycleSanitizesUnrelatedCancellationAndDisposesTheInnerOnlyOnce()
     {
@@ -200,6 +311,7 @@ public sealed class ChatAdapterTests
     {
         public bool FaultOnCancellation { get; init; }
         public bool FaultOnLifecycle { get; init; }
+        public bool FaultOnStreamDisposal { get; init; }
         public int DisposeCalls { get; private set; }
         public int Calls { get; private set; }
         public ChatResponse Response { get; set; } = new(new ChatMessage(ChatRole.Assistant, "answer"));
@@ -216,11 +328,18 @@ public sealed class ChatAdapterTests
                 cancellationToken.Register(static () => throw new InvalidOperationException("private-sentinel"));
             }
             await Task.CompletedTask;
-            var update = new ChatResponseUpdate(ChatRole.Assistant, "first") { RawRepresentation = new object() };
-            yield return update;
-            update.Contents.Clear();
-            update.Contents.Add(new TextContent("second"));
-            yield return update;
+            try
+            {
+                var update = new ChatResponseUpdate(ChatRole.Assistant, "first") { RawRepresentation = new object() };
+                yield return update;
+                update.Contents.Clear();
+                update.Contents.Add(new TextContent("second"));
+                yield return update;
+            }
+            finally
+            {
+                if (FaultOnStreamDisposal) { throw new InvalidOperationException("private-sentinel"); }
+            }
         }
         public object? GetService(Type serviceType, object? serviceKey = null) => FaultOnLifecycle ? throw new OperationCanceledException("private-sentinel") : null;
         public void Dispose()
